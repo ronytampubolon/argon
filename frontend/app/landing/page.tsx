@@ -1,0 +1,181 @@
+import { IconBook2, IconInbox, IconLayoutKanban, IconListCheck, IconMessages, IconUsersGroup } from "@tabler/icons-react";
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Button } from "@/components/ui/button";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL, SITE_JARGON } from "@/lib/site";
+import { GitHubStarButton } from "@/components/github-star";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  title: { absolute: SITE_TITLE },
+  description: SITE_DESCRIPTION,
+  alternates: { canonical: "/" }, // this page is served at "/" for signed-out visitors
+  keywords: ["project management", "task tracking", "kanban board", "backlog", "team docs", "small teams"],
+  openGraph: { type: "website", url: SITE_URL, siteName: SITE_NAME, title: SITE_TITLE, description: SITE_DESCRIPTION, images: ["/icon.png"] },
+  twitter: { card: "summary", title: SITE_TITLE, description: SITE_DESCRIPTION, images: ["/icon.png"] },
+};
+
+const FEATURES = [
+  { icon: IconLayoutKanban, title: "A board you can read at a glance", text: "Every project opens as a board with four columns: To do, In progress, In review and Done. Drag a card to move it. Prefer rows? Switch to the list view." },
+  { icon: IconInbox, title: "A backlog for what comes next", text: "Park ideas and planned work in the project backlog. When it is time, move an item onto the board and it lands in To do." },
+  { icon: IconListCheck, title: "Tasks with the details that matter", text: "Set an assignee, priority from low to urgent, labels, start and due dates. Break work down with sub-tasks you tick off as you go." },
+  { icon: IconBook2, title: "Docs next to the work", text: "Write specs, notes and decisions in a block editor inside the project. Nobody has to hunt for the doc that explains the task." },
+  { icon: IconMessages, title: "Comments and an activity trail", text: "Discuss a task where it lives. The project activity log records when it was created, when a status changed and when someone commented." },
+  { icon: IconUsersGroup, title: "Access that follows the project", text: "Invite people by email. Give them every project, or only the ones they work on. Admins manage settings; members get on with the work." },
+];
+
+const STEPS = [
+  { title: "Create your workspace", text: "Sign up with your email, confirm the one-time code, and name your workspace." },
+  { title: "Add a project", text: "Start a project, add tasks, and see them on the board straight away." },
+  { title: "Invite your team", text: "Send invitations by email and choose which projects each person can open." },
+];
+
+const FAQ = [
+  { q: "What is Argon?", a: "Argon is a web-based project management tool for small teams. It combines a task board, a backlog, project docs and an activity log in one workspace." },
+  { q: "Who is Argon for?", a: "Teams that want to see the status of their work without the weight of a large enterprise tool. A workspace holds many projects, and each project holds its own tasks, backlog and docs." },
+  { q: "How do task statuses work?", a: "Every task is in one of four statuses: To do, In progress, In review or Done. Move a task by dragging its card on the board, or with the arrow buttons on the card." },
+  { q: "What is the backlog for?", a: "The backlog holds planned and archived items for a project. Items carry the same details as tasks, and you can move one onto the board when you are ready to work on it." },
+  { q: "Can I control who sees which project?", a: "Yes. When you invite someone you choose between access to all projects or access to selected projects only. Workspace admins can change a member's access and role later." },
+  { q: "How do I sign up?", a: "Create an account with your email address and confirm it with a one-time code. Then create a workspace and your first project." },
+  { q: "Does Argon have a mobile app or integrations?", a: "Not today. Argon runs in the browser and the layout adapts to tablets and phones. It does not ship integrations with other tools yet." },
+];
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "Organization", "@id": `${SITE_URL}/#org`, name: SITE_NAME, url: SITE_URL, logo: `${SITE_URL}/icon.png` },
+    { "@type": "WebSite", "@id": `${SITE_URL}/#site`, name: SITE_NAME, url: SITE_URL, description: SITE_DESCRIPTION, publisher: { "@id": `${SITE_URL}/#org` } },
+    {
+      "@type": "SoftwareApplication",
+      name: SITE_NAME,
+      url: SITE_URL,
+      description: SITE_DESCRIPTION,
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      featureList: FEATURES.map((f) => f.title),
+    },
+    { "@type": "FAQPage", mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
+  ],
+};
+
+const COLUMNS = [
+  { name: "To do", cards: ["Draft launch checklist", "Review pricing page"] },
+  { name: "In progress", cards: ["Build invite flow"] },
+  { name: "In review", cards: ["Onboarding copy"] },
+  { name: "Done", cards: ["Set up workspace", "Write kickoff doc"] },
+];
+
+
+export default function Page() {
+  const currentYear = new Date().getFullYear();
+  return (
+    <div className="flex min-h-screen flex-col">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+
+      <header className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-6">
+        <Link href="/" className="flex items-center gap-2 font-heading text-lg font-semibold tracking-tight">
+          <Image src="/icon.png" alt="" width={28} height={28} className="rounded-md" />
+          {SITE_NAME}
+        </Link>
+        <nav aria-label="Main" className="flex items-center gap-2">
+          <a href="#features" className="hidden px-3 text-sm text-muted-foreground hover:text-foreground sm:inline">Features</a>
+          <a href="#faq" className="hidden px-3 text-sm text-muted-foreground hover:text-foreground sm:inline">FAQ</a>
+          <GitHubStarButton owner="ronytampubolon" repo="argon-project-management"/>
+          <ThemeToggle />
+          <Button asChild variant="ghost" size="sm"><Link href="/sign-in">Sign in</Link></Button>
+          <Button asChild size="sm"><Link href="/sign-up">Get started</Link></Button>
+        </nav>
+      </header>
+
+      <main className="flex flex-1 flex-col">
+        <section className="mx-auto flex w-full max-w-6xl flex-col items-center gap-6 px-6 pt-16 pb-12 text-center md:pt-24">
+          <p className="rounded-full border px-3 py-1 text-sm text-muted-foreground">{ SITE_JARGON }</p>
+          <h1 className="max-w-3xl font-heading text-4xl font-bold tracking-tight text-balance md:text-6xl">Know where every task stands.</h1>
+          <p className="max-w-2xl text-lg text-pretty text-muted-foreground">
+            Argon gives each project a board, a backlog and its own docs. Your team sees what is planned, what is moving and what is done, without a status meeting.
+          </p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <Button asChild size="lg"><Link href="/sign-up">Create your workspace</Link></Button>
+            <Button asChild size="lg" variant="outline"><a href="#features">See how it works</a></Button>
+          </div>
+        </section>
+
+        {/* decorative preview; the same information is in the text around it */}
+        <section aria-hidden className="mx-auto w-full max-w-5xl px-6 pb-20">
+          <div className="grid grid-cols-2 gap-3 rounded-2xl border bg-muted/40 p-3 md:grid-cols-4">
+            {COLUMNS.map((c) => (
+              <div key={c.name} className="flex flex-col gap-2 rounded-xl bg-muted/60 p-2">
+                <div className="flex items-center justify-between px-1 text-sm font-medium">{c.name}<span className="font-normal text-muted-foreground">{c.cards.length}</span></div>
+                {c.cards.map((t) => <div key={t} className="rounded-lg bg-card p-3 text-left text-sm shadow-xs ring-1 ring-foreground/10">{t}</div>)}
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section id="features" className="border-t bg-muted/30 py-20">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6">
+            <div className="flex max-w-2xl flex-col gap-3">
+              <h2 className="font-heading text-3xl font-semibold tracking-tight">Everything a project needs, in one place</h2>
+              <p className="text-muted-foreground">No add-ons to wire up. Tasks, planning, writing and conversation live in the same project.</p>
+            </div>
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {FEATURES.map(({ icon: Icon, title, text }) => (
+                <li key={title} className="flex flex-col gap-3 rounded-2xl border bg-card p-5">
+                  <span className="flex size-9 items-center justify-center rounded-lg bg-muted"><Icon className="size-5" /></span>
+                  <h3 className="font-medium">{title}</h3>
+                  <p className="text-sm text-muted-foreground">{text}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 py-20">
+          <h2 className="max-w-2xl font-heading text-3xl font-semibold tracking-tight">Up and running in three steps</h2>
+          <ol className="grid gap-6 md:grid-cols-3">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="flex flex-col gap-2">
+                <span className="font-heading text-sm text-muted-foreground">Step {i + 1}</span>
+                <h3 className="text-lg font-medium">{s.title}</h3>
+                <p className="text-muted-foreground">{s.text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section id="faq" className="border-t bg-muted/30 py-20">
+          <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-6">
+            <h2 className="font-heading text-3xl font-semibold tracking-tight">Frequently asked questions</h2>
+            <dl className="flex flex-col divide-y">
+              {FAQ.map((f) => (
+                <div key={f.q} className="flex flex-col gap-2 py-5">
+                  <dt className="font-medium">{f.q}</dt>
+                  <dd className="text-muted-foreground">{f.a}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+
+        <section className="mx-auto flex w-full max-w-6xl flex-col items-center gap-5 px-6 py-24 text-center">
+          <h2 className="max-w-2xl font-heading text-3xl font-semibold tracking-tight text-balance md:text-4xl">Give your next project a board, a backlog and a home for its docs.</h2>
+          <Button asChild size="lg"><Link href="/sign-up">Create your workspace</Link></Button>
+        </section>
+      </main>
+
+      <footer className="border-t">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-6 text-sm text-muted-foreground">
+          <span>{SITE_NAME}: {SITE_JARGON}</span>
+          <p>{ currentYear } { SITE_NAME }. All rights reserved.</p>
+          <nav aria-label="Footer" className="flex gap-4">
+            <Link href="/sign-in" className="hover:text-foreground">Sign in</Link>
+            <Link href="/sign-up" className="hover:text-foreground">Sign up</Link>
+            <a href="/llms.txt" className="hover:text-foreground">llms.txt</a>
+          </nav>
+        </div>
+      </footer>
+    </div>
+  );
+}

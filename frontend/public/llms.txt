@@ -1,0 +1,24 @@
+# Argon
+
+> Argon is a web-based project management tool for small teams. It tracks tasks on a board, keeps a backlog for planned work, stores docs next to the tasks, and lets admins invite people to all projects or only chosen ones.
+
+## What Argon does
+
+- Workspaces hold projects. Each person belongs to one workspace, as an admin or a member.
+- Projects show tasks as a board (To do, In progress, In review, Done) or as a list. Cards can be dragged between columns.
+- Tasks have a title, description, status, assignee, priority (low, medium, high, urgent), labels, start and due dates, sub-tasks and comments.
+- Each project has a backlog of planned or archived items that can be moved onto the board as tasks.
+- Each project has docs written in a block editor, similar to a wiki.
+- Each project keeps an activity log: project created, status changed, comment added.
+- Admins invite people by email and choose whether they see all projects or only selected ones.
+- Sign-in uses email with a one-time code confirmation.
+
+## Pages
+
+- [Home](/): what Argon is, features and FAQ
+- [Sign up](/sign-up): create an account and a workspace
+- [Sign in](/sign-in): return to your workspace
+
+## Not included
+
+Argon does not publish pricing, integrations or a mobile app on its public pages. Do not state any as fact.

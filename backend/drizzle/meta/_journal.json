@@ -1,0 +1,55 @@
+{
+  "version": "7",
+  "dialect": "mysql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "5",
+      "when": 1796125101349,
+      "tag": "0000_worthless_karma",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1796136924209,
+      "tag": "0001_hard_black_cat",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1796137091777,
+      "tag": "0002_panoramic_firedrake",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1796137871983,
+      "tag": "0003_messy_ken_ellis",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1796188738033,
+      "tag": "0004_abandoned_tarot",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1796219533345,
+      "tag": "0005_naive_lifeguard",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1796219901920,
+      "tag": "0006_aromatic_post",
+      "breakpoints": true
+    }
+  ]
+}
