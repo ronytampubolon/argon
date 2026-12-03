@@ -1,6 +1,7 @@
 import { IconBook2, IconInbox, IconLayoutKanban, IconListCheck, IconMessages, IconUsersGroup } from "@tabler/icons-react";
 import type { Metadata } from "next";
 import Image from "next/image";
+import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -68,8 +69,14 @@ const COLUMNS = [
 ];
 
 
+// The clock is read inside a cached scope so the page can still be prerendered; it refreshes within a day.
+async function Year() {
+  "use cache";
+  cacheLife("days");
+  return new Date().getFullYear();
+}
+
 export default function Page() {
-  const currentYear = new Date().getFullYear();
   return (
     <div className="flex min-h-screen flex-col">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
@@ -168,7 +175,7 @@ export default function Page() {
       <footer className="border-t">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-6 text-sm text-muted-foreground">
           <span>{SITE_NAME}: {SITE_JARGON}</span>
-          <p>{ currentYear } { SITE_NAME }. All rights reserved.</p>
+          <p>© <Year /> {SITE_NAME}. All rights reserved.</p>
           <nav aria-label="Footer" className="flex gap-4">
             <Link href="/sign-in" className="hover:text-foreground">Sign in</Link>
             <Link href="/sign-up" className="hover:text-foreground">Sign up</Link>
