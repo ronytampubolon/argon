@@ -1,4 +1,5 @@
-# Argon
+
+# Argon 
 Argon is a project management tool for small teams. A workspace holds projects; each project has a task board, a backlog, docs and an activity log.
 
 ![App Screenshot](image/Welcome.png)
