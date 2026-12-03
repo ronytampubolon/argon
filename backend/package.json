@@ -8,8 +8,9 @@
     "test": "bun test",
     "seed": "bun run src/seed.ts",
     "build": "bun build src/index.ts --outdir dist --target bun",
-    "start": "bun dist/index.js",
-    "start:pm2": "pm2 start ecosystem.config.cjs"
+    "start": "NODE_ENV=production bun dist/index.js",
+    "pm2:start": "pm2 start ecosystem.config.cjs --env production",
+    "pm2:reload": "pm2 reload ecosystem.config.cjs --env production"
   },
   "dependencies": {
     "@clerk/backend": "^3.34.0",
