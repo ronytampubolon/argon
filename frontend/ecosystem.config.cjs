@@ -4,9 +4,8 @@ module.exports = {
       name: "argon-app",
       script: "node_modules/next/dist/bin/next",
       args: "start",
-      cwd: "./",
-      instances: "max",          // or a number (e.g. 2, 4)
-      exec_mode: "cluster",
+      cwd: "./",        // or a number (e.g. 2, 4)
+      exec_mode: "fork",
       env: {
         NODE_ENV: "production",
         PORT: 3000
