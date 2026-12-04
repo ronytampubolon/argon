@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@animate-ui/react": "^2.4.6",
     "@blocknote/core": "^0.57.0",
     "@blocknote/react": "^0.57.0",
     "@blocknote/shadcn": "^0.57.0",
@@ -17,6 +18,7 @@
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "date-fns": "^4.4.0",
+    "motion": "^15.0.0",
     "next": "16.4.6",
     "next-themes": "^0.4.6",
     "radix-ui": "^1.8.1",

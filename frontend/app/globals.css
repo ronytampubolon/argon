@@ -136,3 +136,13 @@
     @apply font-heading tracking-tight;
   }
 }
+
+/* Landing hero: slow drifting blobs. Colours come from the theme tokens, so light and dark follow the theme. Only transform animates. */
+@keyframes hero-drift-a { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(8%, 10%, 0) scale(1.15); } }
+@keyframes hero-drift-b { 0%, 100% { transform: translate3d(0, 0, 0) scale(1.1); } 50% { transform: translate3d(-10%, 6%, 0) scale(0.95); } }
+@keyframes hero-drift-c { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(6%, -10%, 0) scale(1.2); } }
+.hero-blob { position: absolute; border-radius: 9999px; filter: blur(64px); will-change: transform; }
+.hero-blob-a { animation: hero-drift-a 22s ease-in-out infinite; }
+.hero-blob-b { animation: hero-drift-b 28s ease-in-out infinite; }
+.hero-blob-c { animation: hero-drift-c 34s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .hero-blob { animation: none; } }
