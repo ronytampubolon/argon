@@ -7,6 +7,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL, SITE_JARGON } from "@/lib/site";
 import { GitHubStarButton } from "@/components/github-star";
+import { MotionRoot, Pull, Reveal, Stagger, TiltCard } from "@/components/motion";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -78,18 +79,19 @@ async function Year() {
 
 export default function Page() {
   return (
+    <MotionRoot>
     <div className="flex min-h-screen flex-col">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
 
-      <header className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-6">
+      <header className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
         <Link href="/" className="flex items-center gap-2 font-heading text-lg font-semibold tracking-tight">
           <Image src="/icon.png" alt="" width={28} height={28} className="rounded-md" />
-          {SITE_NAME}
+          <span className="max-sm:sr-only">{SITE_NAME}</span>
         </Link>
-        <nav aria-label="Main" className="flex items-center gap-2">
+        <nav aria-label="Main" className="flex items-center gap-1 sm:gap-2">
           <a href="#features" className="hidden px-3 text-sm text-muted-foreground hover:text-foreground sm:inline">Features</a>
           <a href="#faq" className="hidden px-3 text-sm text-muted-foreground hover:text-foreground sm:inline">FAQ</a>
-          <GitHubStarButton owner="ronytampubolon" repo="argon-project-management"/>
+          <span className="hidden sm:inline-flex"><GitHubStarButton owner="ronytampubolon" repo="argon-project-management"/></span>
           <ThemeToggle />
           <Button asChild variant="ghost" size="sm"><Link href="/sign-in">Sign in</Link></Button>
           <Button asChild size="sm"><Link href="/sign-up">Get started</Link></Button>
@@ -97,78 +99,101 @@ export default function Page() {
       </header>
 
       <main className="flex flex-1 flex-col">
+        {/* the animated backdrop sits behind the hero and the board preview */}
+        <div className="relative isolate overflow-hidden">
+          <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+            {/* faint grid that fades out toward the edges and the bottom */}
+            <div className="absolute inset-0 bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] bg-[size:3rem_3rem] opacity-40 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
+          </div>
         <section className="mx-auto flex w-full max-w-6xl flex-col items-center gap-6 px-6 pt-16 pb-12 text-center md:pt-24">
           <p className="rounded-full border px-3 py-1 text-sm text-muted-foreground">{ SITE_JARGON }</p>
           <h1 className="max-w-3xl font-heading text-4xl font-bold tracking-tight text-balance md:text-6xl">Know where every task stands.</h1>
-          <p className="max-w-2xl text-lg text-pretty text-muted-foreground">
-            Argon gives each project a board, a backlog and its own docs. Your team sees what is planned, what is moving and what is done, without a status meeting.
-          </p>
-          <div className="flex flex-wrap justify-center gap-3">
-            <Button asChild size="lg"><Link href="/sign-up">Create your workspace</Link></Button>
-            <Button asChild size="lg" variant="outline"><a href="#features">See how it works</a></Button>
-          </div>
+          <Stagger holdDelay={120} blur={{ initialBlur: 2 }}>
+            <p className="max-w-2xl text-lg text-pretty text-muted-foreground">
+              Argon gives each project a board, a backlog and its own docs. Your team sees what is planned, what is moving and what is done, without a status meeting.
+            </p>
+            <div className="flex flex-wrap justify-center gap-3">
+              <Pull><Button asChild size="lg"><Link href="/sign-up">Create your workspace</Link></Button></Pull>
+              <Pull><Button asChild size="lg" variant="outline"><a href="#features">See how it works</a></Button></Pull>
+            </div>
+          </Stagger>
         </section>
 
         {/* decorative preview; the same information is in the text around it */}
         <section aria-hidden className="mx-auto w-full max-w-5xl px-6 pb-20">
+          <Reveal>
           <div className="grid grid-cols-2 gap-3 rounded-2xl border bg-muted/40 p-3 md:grid-cols-4">
+          <Stagger holdDelay={140}>
             {COLUMNS.map((c) => (
               <div key={c.name} className="flex flex-col gap-2 rounded-xl bg-muted/60 p-2">
                 <div className="flex items-center justify-between px-1 text-sm font-medium">{c.name}<span className="font-normal text-muted-foreground">{c.cards.length}</span></div>
                 {c.cards.map((t) => <div key={t} className="rounded-lg bg-card p-3 text-left text-sm shadow-xs ring-1 ring-foreground/10">{t}</div>)}
               </div>
             ))}
+          </Stagger>
           </div>
+          </Reveal>
         </section>
+        </div>
 
         <section id="features" className="border-t bg-muted/30 py-20">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6">
-            <div className="flex max-w-2xl flex-col gap-3">
+            <Reveal className="flex max-w-2xl flex-col gap-3">
               <h2 className="font-heading text-3xl font-semibold tracking-tight">Everything a project needs, in one place</h2>
               <p className="text-muted-foreground">No add-ons to wire up. Tasks, planning, writing and conversation live in the same project.</p>
-            </div>
+            </Reveal>
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {FEATURES.map(({ icon: Icon, title, text }) => (
-                <li key={title} className="flex flex-col gap-3 rounded-2xl border bg-card p-5">
-                  <span className="flex size-9 items-center justify-center rounded-lg bg-muted"><Icon className="size-5" /></span>
-                  <h3 className="font-medium">{title}</h3>
-                  <p className="text-sm text-muted-foreground">{text}</p>
-                </li>
-              ))}
+              <Stagger holdDelay={80}>
+                {FEATURES.map(({ icon: Icon, title, text }) => (
+                  <li key={title}>
+                    <TiltCard className="flex h-full flex-col gap-3 rounded-2xl border bg-card p-5">
+                      <span className="flex size-9 items-center justify-center rounded-lg bg-muted"><Icon className="size-5" /></span>
+                      <h3 className="font-medium">{title}</h3>
+                      <p className="text-sm text-muted-foreground">{text}</p>
+                    </TiltCard>
+                  </li>
+                ))}
+              </Stagger>
             </ul>
           </div>
         </section>
 
         <section className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 py-20">
-          <h2 className="max-w-2xl font-heading text-3xl font-semibold tracking-tight">Up and running in three steps</h2>
+          <Reveal><h2 className="max-w-2xl font-heading text-3xl font-semibold tracking-tight">Up and running in three steps</h2></Reveal>
           <ol className="grid gap-6 md:grid-cols-3">
-            {STEPS.map((s, i) => (
-              <li key={s.title} className="flex flex-col gap-2">
-                <span className="font-heading text-sm text-muted-foreground">Step {i + 1}</span>
-                <h3 className="text-lg font-medium">{s.title}</h3>
-                <p className="text-muted-foreground">{s.text}</p>
-              </li>
-            ))}
+            <Stagger holdDelay={140}>
+              {STEPS.map((s, i) => (
+                <li key={s.title} className="flex flex-col gap-2">
+                  <span className="font-heading text-sm text-muted-foreground">Step {i + 1}</span>
+                  <h3 className="text-lg font-medium">{s.title}</h3>
+                  <p className="text-muted-foreground">{s.text}</p>
+                </li>
+              ))}
+            </Stagger>
           </ol>
         </section>
 
         <section id="faq" className="border-t bg-muted/30 py-20">
           <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-6">
-            <h2 className="font-heading text-3xl font-semibold tracking-tight">Frequently asked questions</h2>
+            <Reveal><h2 className="font-heading text-3xl font-semibold tracking-tight">Frequently asked questions</h2></Reveal>
             <dl className="flex flex-col divide-y">
-              {FAQ.map((f) => (
-                <div key={f.q} className="flex flex-col gap-2 py-5">
-                  <dt className="font-medium">{f.q}</dt>
-                  <dd className="text-muted-foreground">{f.a}</dd>
-                </div>
-              ))}
+              <Stagger holdDelay={60}>
+                {FAQ.map((f) => (
+                  <div key={f.q} className="flex flex-col gap-2 py-5">
+                    <dt className="font-medium">{f.q}</dt>
+                    <dd className="text-muted-foreground">{f.a}</dd>
+                  </div>
+                ))}
+              </Stagger>
             </dl>
           </div>
         </section>
 
         <section className="mx-auto flex w-full max-w-6xl flex-col items-center gap-5 px-6 py-24 text-center">
-          <h2 className="max-w-2xl font-heading text-3xl font-semibold tracking-tight text-balance md:text-4xl">Give your next project a board, a backlog and a home for its docs.</h2>
-          <Button asChild size="lg"><Link href="/sign-up">Create your workspace</Link></Button>
+          <Stagger holdDelay={120}>
+            <h2 className="max-w-2xl font-heading text-3xl font-semibold tracking-tight text-balance md:text-4xl">Give your next project a board, a backlog and a home for its docs.</h2>
+            <Pull><Button asChild size="lg"><Link href="/sign-up">Create your workspace</Link></Button></Pull>
+          </Stagger>
         </section>
       </main>
 
@@ -184,5 +209,6 @@ export default function Page() {
         </div>
       </footer>
     </div>
+    </MotionRoot>
   );
 }
