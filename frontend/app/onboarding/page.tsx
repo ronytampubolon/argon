@@ -1,12 +1,19 @@
+import Link from "next/link";
+import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { createWorkspace } from "@/lib/actions";
+import { api, WORKSPACE_SIZES, WORKSPACE_TYPES, type WorkspaceSummary } from "@/lib/api";
 
-const SIZES = [{ value: "1-10", label: "1–10 people" }, { value: "10-100", label: "10–100 people" }, { value: "100+", label: "100+ people" }];
-const TYPES = [{ value: "crm", label: "CRM" }, { value: "productivity", label: "Productivity" }, { value: "finance", label: "Finance" }, { value: "ai_automation", label: "AI / Automation" }];
+
+// A user who already has a workspace may add another, so they get a way back.
+async function Cancel() {
+  const existing = await api<WorkspaceSummary[]>("/workspaces");
+  return existing.length > 0 ? <Button asChild variant="ghost" className="w-full"><Link href="/">Cancel</Link></Button> : null;
+}
 
 export default function Page() {
   return (
@@ -23,15 +30,18 @@ export default function Page() {
             <div className="grid grid-cols-2 gap-3">
               <Select name="size" defaultValue="1-10" required>
                 <SelectTrigger aria-label="Organization size" className="w-full"><SelectValue /></SelectTrigger>
-                <SelectContent>{SIZES.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
+                <SelectContent>{WORKSPACE_SIZES.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
               </Select>
               <Select name="type" defaultValue="productivity" required>
                 <SelectTrigger aria-label="Workspace type" className="w-full"><SelectValue /></SelectTrigger>
-                <SelectContent>{TYPES.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
+                <SelectContent>{WORKSPACE_TYPES.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
               </Select>
             </div>
           </CardContent>
-          <CardFooter><Button type="submit" className="w-full">Create workspace</Button></CardFooter>
+          <CardFooter className="flex flex-col gap-2">
+            <Button type="submit" className="w-full">Create workspace</Button>
+            <Suspense><Cancel /></Suspense>
+          </CardFooter>
         </Card>
       </form>
     </main>

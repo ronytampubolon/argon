@@ -2,19 +2,22 @@ import { ConfirmButton } from "@/components/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { NONE } from "@/components/task-form";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { inviteMember, removeProjectMember, updateProject } from "@/lib/actions";
-import { api, type Me, type Project } from "@/lib/api";
+import { api, folderOptions, type Folder, type Me, type Project } from "@/lib/api";
 
 type ProjectMember = { id: number; name: string | null; email: string; role: string; access: "all" | "project" };
 
 export default async function Page({ params }: PageProps<"/projects/[id]/settings">) {
   const { id } = await params;
-  const [me, project, members] = await Promise.all([
+  const [me, project, members, folders] = await Promise.all([
     api<Me>("/me"),
     api<Project>(`/projects/${id}`),
     api<ProjectMember[]>(`/projects/${id}/members`),
+    api<Folder[]>("/folders"),
   ]);
   const isAdmin = me.role === "admin";
 
@@ -24,11 +27,18 @@ export default async function Page({ params }: PageProps<"/projects/[id]/setting
         <Card>
           <CardHeader>
             <CardTitle>General</CardTitle>
-            <CardDescription>The project name, key and description.</CardDescription>
+            <CardDescription>The project name, key, folder and description.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             <Input name="name" defaultValue={project.name} aria-label="Project name" placeholder="Project name" required maxLength={255} disabled={!isAdmin} />
             <Input name="key" defaultValue={project.key ?? ""} aria-label="Project key" placeholder="Key (e.g. ABC)" pattern="[A-Za-z][A-Za-z0-9]{1,9}" maxLength={10} disabled={!isAdmin} className="uppercase" />
+            <Select name="folderId" defaultValue={String(project.folderId ?? NONE)} disabled={!isAdmin}>
+              <SelectTrigger aria-label="Folder" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NONE}>No folder</SelectItem>
+                {folderOptions(folders).map((o) => <SelectItem key={o.id} value={String(o.id)}>{o.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
             <Textarea name="description" defaultValue={project.description ?? ""} aria-label="Description" placeholder="Description" maxLength={5000} disabled={!isAdmin} />
           </CardContent>
           {isAdmin && <CardFooter className="justify-end"><Button type="submit">Save</Button></CardFooter>}

@@ -1,4 +1,4 @@
-import { mysqlTable, bigint, double, varchar, text, longtext, timestamp, date, mysqlEnum, boolean, json, primaryKey, unique } from 'drizzle-orm/mysql-core'
+import { mysqlTable, bigint, double, varchar, text, longtext, timestamp, date, mysqlEnum, boolean, json, primaryKey, unique, index } from 'drizzle-orm/mysql-core'
 
 const id = () => bigint('id', { mode: 'number', unsigned: true }).primaryKey().autoincrement()
 const fk = (name: string) => bigint(name, { mode: 'number', unsigned: true })
@@ -10,6 +10,7 @@ export const users = mysqlTable('users', {
   email: varchar('email', { length: 255 }).notNull(),
   name: varchar('name', { length: 255 }),
   avatarUrl: varchar('avatar_url', { length: 512 }),
+  emailNotifications: boolean('email_notifications').notNull().default(true), // profile setting: email me when assigned or mentioned
   createdAt: createdAt(),
 })
 
@@ -17,25 +18,37 @@ export const workspaces = mysqlTable('workspaces', {
   id: id(),
   name: varchar('name', { length: 255 }).notNull(),
   description: text('description'),
+  iconUrl: varchar('icon_url', { length: 512 }), // link to an image the user hosts; we never store images
   size: mysqlEnum('size', ['1-10', '10-100', '100+']), // null on workspaces made before onboarding asked
   type: mysqlEnum('type', ['crm', 'productivity', 'finance', 'ai_automation']),
   createdBy: fk('created_by').notNull(),
   createdAt: createdAt(),
 })
 
-// One workspace per user in the MVP, hence unique(user_id).
+// A user can belong to several workspaces; the pair is the key.
 export const workspaceMembers = mysqlTable('workspace_members', {
   workspaceId: fk('workspace_id').notNull(),
-  userId: fk('user_id').notNull().unique(),
+  userId: fk('user_id').notNull(),
   role: mysqlEnum('role', ['admin', 'member']).notNull().default('member'),
   // false = non-admin sees only projects listed in project_members
   accessAll: boolean('access_all').notNull().default(true),
 }, (t) => [primaryKey({ columns: [t.workspaceId, t.userId] })])
 
+// Sidebar folders: at most two levels (a folder, and folders directly inside it). Projects may sit in any folder or in none.
+export const folders = mysqlTable('folders', {
+  id: id(),
+  workspaceId: fk('workspace_id').notNull(),
+  parentId: fk('parent_id'), // null = top level
+  name: varchar('name', { length: 255 }).notNull(),
+  createdBy: fk('created_by').notNull(),
+  createdAt: createdAt(),
+})
+
 export const projects = mysqlTable('projects', {
   id: id(),
   workspaceId: fk('workspace_id').notNull(),
   name: varchar('name', { length: 255 }).notNull(),
+  folderId: fk('folder_id'), // null = not in a folder
   key: varchar('key', { length: 10 }), // short code for ticket IDs; null on projects made before it existed
   description: text('description'),
   createdBy: fk('created_by').notNull(),
@@ -152,3 +165,17 @@ export const activities = mysqlTable('activities', {
   meta: json('meta'),
   createdAt: createdAt(),
 })
+
+// Inbox entries. No FK cascades, so deleting a task/project/user must clear its rows by hand.
+export const notifications = mysqlTable('notifications', {
+  id: id(),
+  workspaceId: fk('workspace_id').notNull(),
+  userId: fk('user_id').notNull(), // recipient
+  actorId: fk('actor_id'), // who caused it; null for system messages
+  type: mysqlEnum('type', ['workspace_created', 'task_assigned', 'mention', 'status_changed', 'backlog_moved', 'member_joined', 'project_removed']).notNull(),
+  title: varchar('title', { length: 255 }).notNull(),
+  body: text('body').notNull(),
+  taskId: fk('task_id'),
+  readAt: timestamp('read_at'),
+  createdAt: createdAt(),
+}, (t) => [index('notifications_user_idx').on(t.userId, t.createdAt)])

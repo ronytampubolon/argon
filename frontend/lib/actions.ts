@@ -1,7 +1,8 @@
 "use server";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { api, ApiError, type Project, type Status, type Task } from "./api";
+import { api, ApiError, WORKSPACE_COOKIE, type Project, type Status, type Task } from "./api";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const orNull = (v: string) => v || null;
@@ -20,16 +21,46 @@ function taskPayload(f: FormData) {
   };
 }
 
-export async function createWorkspace(f: FormData) {
-  await api("/auth/sync", { method: "POST" });
-  await api("/workspaces", { method: "POST", body: JSON.stringify({ name: str(f, "name"), description: str(f, "description"), size: str(f, "size"), type: str(f, "type") }) });
+async function setActiveWorkspace(id: number) {
+  (await cookies()).set(WORKSPACE_COOKIE, String(id), { path: "/", httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
+}
+
+export async function switchWorkspace(id: number) {
+  await setActiveWorkspace(id);
+  revalidatePath("/", "layout");
   redirect("/");
 }
+
+export async function createWorkspace(f: FormData) {
+  await api("/auth/sync", { method: "POST" });
+  const w = await api<{ id: number }>("/workspaces", { method: "POST", body: JSON.stringify({ name: str(f, "name"), description: str(f, "description"), size: str(f, "size"), type: str(f, "type") }) });
+  await setActiveWorkspace(w.id);
+  revalidatePath("/", "layout");
+  redirect("/");
+}
+
+export async function updateWorkspace(f: FormData) {
+  const back = "/settings/workspace";
+  await orBack(back, () => api("/workspaces/current", { method: "PATCH", body: JSON.stringify({ name: str(f, "name"), description: str(f, "description"), size: str(f, "size"), type: str(f, "type"), iconUrl: str(f, "iconUrl") }) }));
+  revalidatePath("/", "layout");
+  redirect(withToast(back, "Workspace updated"));
+}
+
+// An existing account accepting an invitation to another workspace (the API checks the email matches).
+export async function joinWorkspace(code: string) {
+  const w = await orBack(`/invitation/accept/${code}`, () => api<{ id: number; name: string }>(`/invitations/${code}/join`, { method: "POST" }));
+  await setActiveWorkspace(w.id);
+  revalidatePath("/", "layout");
+  redirect(withToast("/", `Joined ${w.name}`));
+}
+
+// Folder pickers send "none" for "no folder".
+const folderId = (f: FormData) => (str(f, "folderId") && str(f, "folderId") !== "none" ? Number(str(f, "folderId")) : null);
 
 export async function createProject(f: FormData) {
   const p = await orBack("/projects", () => api<Project>("/projects", {
     method: "POST",
-    body: JSON.stringify({ name: str(f, "name"), ...(str(f, "key") && { key: str(f, "key") }) }),
+    body: JSON.stringify({ name: str(f, "name"), ...(str(f, "key") && { key: str(f, "key") }), ...(folderId(f) && { folderId: folderId(f) }) }),
   }));
   revalidatePath("/", "layout");
   redirect(`/projects/${p.id}`);
@@ -100,6 +131,24 @@ export async function deleteSubtask(id: number) {
 export async function addComment(taskId: number, f: FormData) {
   await api(`/tasks/${taskId}/comments`, { method: "POST", body: JSON.stringify({ body: str(f, "body") }) });
   revalidatePath("/", "layout");
+}
+
+export async function openNotification(id: number, tab: string) {
+  await api(`/notifications/${id}/read`, { method: "POST" });
+  revalidatePath("/", "layout");
+  redirect(`/inbox?tab=${tab}&id=${id}`);
+}
+
+export async function markAllRead() {
+  await api("/notifications/read-all", { method: "POST" });
+  revalidatePath("/", "layout");
+  redirect(withToast("/inbox", "All notifications marked as read"));
+}
+
+export async function clearNotifications() {
+  await api("/notifications", { method: "DELETE" });
+  revalidatePath("/", "layout");
+  redirect(withToast("/inbox", "Inbox cleared"));
 }
 
 export async function createBacklogItem(projectId: number, f: FormData) {
@@ -186,6 +235,12 @@ export async function updateName(f: FormData) {
   redirect(withToast("/settings/profile", "Profile updated"));
 }
 
+export async function updateEmailNotifications(f: FormData) {
+  await api("/me/notifications", { method: "PATCH", body: JSON.stringify({ emailNotifications: f.get("emailNotifications") === "on" }) });
+  revalidatePath("/", "layout");
+  redirect(withToast("/settings/profile", "Notification settings saved"));
+}
+
 export async function uploadAvatar(f: FormData) {
   await orBack("/settings/profile", () => api("/me/avatar", { method: "POST", body: f }));
   revalidatePath("/", "layout");
@@ -226,9 +281,21 @@ export async function moveTask(id: number, status: Status, beforeId: number | nu
 
 // --- project settings
 export async function updateProject(id: number, f: FormData) {
-  await orBack(`/projects/${id}/settings`, () => api(`/projects/${id}`, { method: "PATCH", body: JSON.stringify({ name: str(f, "name"), ...(str(f, "key") && { key: str(f, "key") }), description: str(f, "description") }) }));
+  await orBack(`/projects/${id}/settings`, () => api(`/projects/${id}`, { method: "PATCH", body: JSON.stringify({ name: str(f, "name"), ...(str(f, "key") && { key: str(f, "key") }), folderId: folderId(f), description: str(f, "description") }) }));
   revalidatePath("/", "layout");
   redirect(withToast(`/projects/${id}/settings`, "Project updated"));
+}
+
+export async function createFolder(parentId: number | null, f: FormData) {
+  await api("/folders", { method: "POST", body: JSON.stringify({ name: str(f, "name"), parentId }) });
+  revalidatePath("/", "layout");
+}
+
+// Also deletes the folders inside it and all their projects, so land on the project list afterwards.
+export async function deleteFolder(id: number) {
+  await api(`/folders/${id}`, { method: "DELETE" });
+  revalidatePath("/", "layout");
+  redirect(withToast("/projects", "Folder deleted"));
 }
 
 export async function deleteProject(id: number) {
@@ -237,8 +304,8 @@ export async function deleteProject(id: number) {
   redirect(withToast("/projects", "Project deleted"));
 }
 
-export async function removeProjectMember(projectId: number, userId: number) {
+export async function removeProjectMember(projectId: number, userId: number, from: "settings" | "members" = "settings") {
   await api(`/projects/${projectId}/members/${userId}`, { method: "DELETE" });
-  revalidatePath(`/projects/${projectId}/settings`);
-  redirect(withToast(`/projects/${projectId}/settings`, "Member removed from project"));
+  revalidatePath(`/projects/${projectId}/${from}`);
+  redirect(withToast(`/projects/${projectId}/${from}`, "Member removed from project"));
 }

@@ -3,6 +3,7 @@ import { zValidator } from '@hono/zod-validator'
 import { z } from 'zod'
 import { activityRepo, backlogRepo, commentRepo, subtaskRepo } from '../../infrastructure/repositories'
 import { taskPriority } from '../../infrastructure/db/schema'
+import { notifyBacklogMoved, notifyMentions } from './notifications'
 import { idParam, ownBacklog, ownProject, ownTask, validAssignee } from './access'
 import type { WorkspaceEnv } from './middleware/workspace'
 
@@ -38,7 +39,9 @@ collab.get('/tasks/:id/comments', async (c) => {
 collab.post('/tasks/:id/comments', zValidator('json', z.object({ body: z.string().trim().min(1).max(5000) })), async (c) => {
   const t = await ownTask(c, idParam(c.req.param('id')))
   if (!t) return notFound(c)
-  await commentRepo.add(t.id, t.projectId, c.get('user').id, c.req.valid('json').body)
+  const { body } = c.req.valid('json')
+  await commentRepo.add(t.id, t.projectId, c.get('user').id, body)
+  await notifyMentions(c.get('workspace').id, c.get('user'), t, body)
   return c.json(await commentRepo.list(t.id), 201)
 })
 
@@ -109,5 +112,8 @@ collab.delete('/backlog/:id', async (c) => {
 })
 collab.post('/backlog/:id/move-to-task', async (c) => {
   const b = await ownBacklog(c, idParam(c.req.param('id')))
-  return b ? c.json(await backlogRepo.moveToTask(b.id, c.get('workspace').id), 201) : notFound(c)
+  if (!b) return notFound(c)
+  const task = await backlogRepo.moveToTask(b.id, c.get('workspace').id)
+  await notifyBacklogMoved(c.get('workspace').id, c.get('user'), task)
+  return c.json(task, 201)
 })

@@ -1,6 +1,6 @@
-import { and, desc, getTableColumns, eq, gte, inArray, lt, ne, sql } from 'drizzle-orm'
+import { and, desc, getTableColumns, eq, gte, inArray, isNull, lt, ne, sql } from 'drizzle-orm'
 import { db } from '../db/client'
-import { activities, backlogItems, backlogLabels, comments, documents, invitationProjects, invitations, labels, projectMembers, projects, subtasks, taskLabels, tasks, users, workspaceMembers, workspaces } from '../db/schema'
+import { activities, backlogItems, backlogLabels, comments, documents, folders, invitationProjects, invitations, labels, projectMembers, projects, subtasks, taskLabels, tasks, users, workspaceMembers, workspaces, notifications } from '../db/schema'
 
 // shortcut: concrete drizzle repos without interfaces, extract interfaces in domain/ when a 2nd storage or mocks are needed.
 
@@ -15,19 +15,31 @@ export const userRepo = {
 }
 
 export const workspaceRepo = {
-  async membership(userId: number) {
-    const [row] = await db
-      .select({ id: workspaces.id, name: workspaces.name, description: workspaces.description, size: workspaces.size, type: workspaces.type, role: workspaceMembers.role, accessAll: workspaceMembers.accessAll })
+  // The user's membership in `workspaceId`, or (no id, or an id they don't belong to) in their oldest workspace.
+  async membership(userId: number, workspaceId?: number) {
+    const rows = await db
+      .select({ id: workspaces.id, name: workspaces.name, description: workspaces.description, iconUrl: workspaces.iconUrl, size: workspaces.size, type: workspaces.type, role: workspaceMembers.role, accessAll: workspaceMembers.accessAll })
       .from(workspaceMembers)
       .innerJoin(workspaces, eq(workspaces.id, workspaceMembers.workspaceId))
       .where(eq(workspaceMembers.userId, userId))
-    return row
+      .orderBy(workspaces.id)
+    return rows.find((r) => r.id === workspaceId) ?? rows[0]
   },
+  update: (id: number, patch: Partial<Pick<typeof workspaces.$inferInsert, 'name' | 'description' | 'iconUrl' | 'size' | 'type'>>) =>
+    Object.keys(patch).length ? db.update(workspaces).set(patch).where(eq(workspaces.id, id)) : Promise.resolve(),
+  forUser: (userId: number) =>
+    db
+      .select({ id: workspaces.id, name: workspaces.name, role: workspaceMembers.role })
+      .from(workspaceMembers)
+      .innerJoin(workspaces, eq(workspaces.id, workspaceMembers.workspaceId))
+      .where(eq(workspaceMembers.userId, userId))
+      .orderBy(workspaces.id),
   // Creator becomes admin, in one transaction.
   create: (name: string, userId: number, extra: { description?: string; size?: (typeof workspaces.size.enumValues)[number]; type?: (typeof workspaces.type.enumValues)[number] } = {}) =>
     db.transaction(async (tx) => {
       const [{ insertId }] = await tx.insert(workspaces).values({ name, ...extra, createdBy: userId })
       await tx.insert(workspaceMembers).values({ workspaceId: insertId, userId, role: 'admin' })
+      await tx.insert(notifications).values({ workspaceId: insertId, userId, type: 'workspace_created', title: 'Workspace created', body: `Your workspace "${name}" has been created successfully.` })
       return insertId
     }),
   members: (workspaceId: number) =>
@@ -36,6 +48,47 @@ export const workspaceRepo = {
       .from(workspaceMembers)
       .innerJoin(users, eq(users.id, workspaceMembers.userId))
       .where(eq(workspaceMembers.workspaceId, workspaceId)),
+}
+
+// No FK cascades in the schema, so every child table is cleared by hand.
+async function removeProjectIn(tx: Tx, id: number) {
+  const taskIds = (await tx.select({ id: tasks.id }).from(tasks).where(eq(tasks.projectId, id))).map((r) => r.id)
+  const backlogIds = (await tx.select({ id: backlogItems.id }).from(backlogItems).where(eq(backlogItems.projectId, id))).map((r) => r.id)
+  if (taskIds.length) {
+    await tx.delete(taskLabels).where(inArray(taskLabels.taskId, taskIds))
+    await tx.delete(subtasks).where(inArray(subtasks.taskId, taskIds))
+    await tx.delete(comments).where(inArray(comments.taskId, taskIds))
+    await tx.delete(notifications).where(inArray(notifications.taskId, taskIds))
+  }
+  if (backlogIds.length) {
+    await tx.delete(backlogLabels).where(inArray(backlogLabels.backlogItemId, backlogIds))
+    await tx.delete(subtasks).where(inArray(subtasks.backlogItemId, backlogIds))
+  }
+  await tx.delete(tasks).where(eq(tasks.projectId, id))
+  await tx.delete(backlogItems).where(eq(backlogItems.projectId, id))
+  await tx.delete(documents).where(eq(documents.projectId, id))
+  await tx.delete(activities).where(eq(activities.projectId, id))
+  await tx.delete(projectMembers).where(eq(projectMembers.projectId, id))
+  await tx.delete(invitationProjects).where(eq(invitationProjects.projectId, id))
+  await tx.delete(projects).where(eq(projects.id, id))
+}
+
+export const folderRepo = {
+  list: (workspaceId: number) => db.select().from(folders).where(eq(folders.workspaceId, workspaceId)).orderBy(folders.name),
+  async get(id: number) {
+    return (await db.select().from(folders).where(eq(folders.id, id)))[0]
+  },
+  async create(workspaceId: number, userId: number, name: string, parentId: number | null) {
+    const [{ insertId }] = await db.insert(folders).values({ workspaceId, name, parentId, createdBy: userId })
+    return (await folderRepo.get(insertId))!
+  },
+  // Deletes the folder, the folders directly inside it and every project in any of them, in one transaction.
+  remove: (id: number) =>
+    db.transaction(async (tx) => {
+      const ids = [id, ...(await tx.select({ id: folders.id }).from(folders).where(eq(folders.parentId, id))).map((f) => f.id)]
+      for (const p of await tx.select({ id: projects.id }).from(projects).where(inArray(projects.folderId, ids))) await removeProjectIn(tx, p.id)
+      await tx.delete(folders).where(inArray(folders.id, ids))
+    }),
 }
 
 export const projectRepo = {
@@ -49,34 +102,13 @@ export const projectRepo = {
       .where(and(eq(projects.workspaceId, workspaceId), eq(projectMembers.userId, userId))),
   keyTaken: async (workspaceId: number, key: string, exceptId = 0) =>
     (await db.select({ id: projects.id }).from(projects).where(and(eq(projects.workspaceId, workspaceId), eq(projects.key, key), ne(projects.id, exceptId)))).length > 0,
-  update: (id: number, patch: { name?: string; key?: string; description?: string | null }) =>
+  update: (id: number, patch: { name?: string; key?: string; folderId?: number | null; description?: string | null }) =>
     Object.keys(patch).length ? db.update(projects).set(patch).where(eq(projects.id, id)) : Promise.resolve(),
-  // No FK cascades in the schema, so every child table is cleared by hand.
-  remove: (id: number) =>
-    db.transaction(async (tx) => {
-      const taskIds = (await tx.select({ id: tasks.id }).from(tasks).where(eq(tasks.projectId, id))).map((r) => r.id)
-      const backlogIds = (await tx.select({ id: backlogItems.id }).from(backlogItems).where(eq(backlogItems.projectId, id))).map((r) => r.id)
-      if (taskIds.length) {
-        await tx.delete(taskLabels).where(inArray(taskLabels.taskId, taskIds))
-        await tx.delete(subtasks).where(inArray(subtasks.taskId, taskIds))
-        await tx.delete(comments).where(inArray(comments.taskId, taskIds))
-      }
-      if (backlogIds.length) {
-        await tx.delete(backlogLabels).where(inArray(backlogLabels.backlogItemId, backlogIds))
-        await tx.delete(subtasks).where(inArray(subtasks.backlogItemId, backlogIds))
-      }
-      await tx.delete(tasks).where(eq(tasks.projectId, id))
-      await tx.delete(backlogItems).where(eq(backlogItems.projectId, id))
-      await tx.delete(documents).where(eq(documents.projectId, id))
-      await tx.delete(activities).where(eq(activities.projectId, id))
-      await tx.delete(projectMembers).where(eq(projectMembers.projectId, id))
-      await tx.delete(invitationProjects).where(eq(invitationProjects.projectId, id))
-      await tx.delete(projects).where(eq(projects.id, id))
-    }),
+  remove: (id: number) => db.transaction((tx) => removeProjectIn(tx, id)),
   // Everyone who can see the project: admins and "all projects" members, plus restricted members given it.
   members: (workspaceId: number, projectId: number) =>
     db
-      .select({ id: users.id, name: users.name, email: users.email, role: workspaceMembers.role, accessAll: workspaceMembers.accessAll, explicit: projectMembers.userId })
+      .select({ id: users.id, name: users.name, email: users.email, emailNotifications: users.emailNotifications, role: workspaceMembers.role, accessAll: workspaceMembers.accessAll, explicit: projectMembers.userId })
       .from(workspaceMembers)
       .innerJoin(users, eq(users.id, workspaceMembers.userId))
       .leftJoin(projectMembers, and(eq(projectMembers.userId, users.id), eq(projectMembers.projectId, projectId)))
@@ -89,9 +121,9 @@ export const projectRepo = {
   async get(id: number) {
     return (await db.select().from(projects).where(eq(projects.id, id)))[0]
   },
-  create: (workspaceId: number, userId: number, name: string, description?: string, key?: string) =>
+  create: (workspaceId: number, userId: number, name: string, description?: string, key?: string, folderId?: number) =>
     db.transaction(async (tx) => {
-      const [{ insertId }] = await tx.insert(projects).values({ workspaceId, name, key, description, createdBy: userId })
+      const [{ insertId }] = await tx.insert(projects).values({ workspaceId, name, key, folderId, description, createdBy: userId })
       await tx.insert(projectMembers).values({ projectId: insertId, userId })
       await tx.insert(activities).values({ projectId: insertId, actorId: userId, type: 'project_created' })
       return insertId
@@ -125,8 +157,9 @@ export const taskRepo = {
   async byProject(projectId: number) {
     return withLabels(await db.select().from(tasks).where(eq(tasks.projectId, projectId)).orderBy(tasks.position, tasks.id))
   },
-  async mine(userId: number) {
-    return withLabels(await db.select().from(tasks).where(eq(tasks.assigneeId, userId)))
+  async mine(userId: number, workspaceId: number) {
+    const rows = await db.select(getTableColumns(tasks)).from(tasks).innerJoin(projects, eq(projects.id, tasks.projectId)).where(and(eq(tasks.assigneeId, userId), eq(projects.workspaceId, workspaceId)))
+    return withLabels(rows)
   },
   async get(id: number) {
     const [row] = await db.select().from(tasks).where(eq(tasks.id, id))
@@ -184,16 +217,18 @@ export const taskRepo = {
       await tx.delete(subtasks).where(eq(subtasks.taskId, id))
       await tx.delete(comments).where(eq(comments.taskId, id))
       await tx.delete(taskLabels).where(eq(taskLabels.taskId, id))
+      await tx.delete(notifications).where(eq(notifications.taskId, id))
       await tx.delete(tasks).where(eq(tasks.id, id))
     })
   },
   // Status changes in [from, to) on tasks assigned to the user.
-  statusChanges: (userId: number, from: Date, to: Date) =>
+  statusChanges: (userId: number, workspaceId: number, from: Date, to: Date) =>
     db
       .select({ at: activities.createdAt, meta: activities.meta })
       .from(activities)
       .innerJoin(tasks, eq(tasks.id, activities.taskId))
-      .where(and(eq(tasks.assigneeId, userId), eq(activities.type, 'status_changed'), gte(activities.createdAt, from), lt(activities.createdAt, to))),
+      .innerJoin(projects, eq(projects.id, tasks.projectId))
+      .where(and(eq(tasks.assigneeId, userId), eq(projects.workspaceId, workspaceId), eq(activities.type, 'status_changed'), gte(activities.createdAt, from), lt(activities.createdAt, to))),
 }
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
@@ -346,13 +381,19 @@ export const inviteRepo = {
     }),
   revoke: (id: number, workspaceId: number) =>
     db.delete(invitations).where(and(eq(invitations.id, id), eq(invitations.workspaceId, workspaceId), eq(invitations.status, 'pending'))),
-  // Marks the invite used and adds the member; fails if the user already belongs to a workspace (unique user_id).
+  // Marks the invite used, adds the member and notifies the admins; fails if the user is already in that workspace.
   accept: (inv: { id: number; workspaceId: number; accessAll: boolean }, userId: number) =>
     db.transaction(async (tx) => {
       await tx.insert(workspaceMembers).values({ workspaceId: inv.workspaceId, userId, role: 'member', accessAll: inv.accessAll })
       const granted = await tx.select({ projectId: invitationProjects.projectId }).from(invitationProjects).where(eq(invitationProjects.invitationId, inv.id))
       if (granted.length) await tx.insert(projectMembers).values(granted.map((g) => ({ projectId: g.projectId, userId })))
       await tx.update(invitations).set({ status: 'accepted' }).where(eq(invitations.id, inv.id))
+      // Tell the workspace's admins (inbox only) that the invitation was used.
+      const [joined] = await tx.select({ name: users.name, email: users.email }).from(users).where(eq(users.id, userId))
+      const admins = await tx.select({ userId: workspaceMembers.userId }).from(workspaceMembers).where(and(eq(workspaceMembers.workspaceId, inv.workspaceId), eq(workspaceMembers.role, 'admin'), ne(workspaceMembers.userId, userId)))
+      if (admins.length) {
+        await tx.insert(notifications).values(admins.map((a) => ({ workspaceId: inv.workspaceId, userId: a.userId, actorId: userId, type: 'member_joined' as const, title: 'New member joined', body: `${joined?.name ?? joined?.email} accepted the invitation and joined the workspace.` })))
+      }
     }),
 }
 
@@ -362,20 +403,25 @@ export const memberRepo = {
   remove: (workspaceId: number, userId: number) =>
     db.transaction(async (tx) => {
       await tx.delete(workspaceMembers).where(and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, userId)))
-      await tx.delete(projectMembers).where(eq(projectMembers.userId, userId))
-      await tx.update(tasks).set({ assigneeId: null }).where(eq(tasks.assigneeId, userId))
-      await tx.update(backlogItems).set({ assigneeId: null }).where(eq(backlogItems.assigneeId, userId))
+      // only this workspace's projects: the user may still belong to others
+      const projectIds = (await tx.select({ id: projects.id }).from(projects).where(eq(projects.workspaceId, workspaceId))).map((r) => r.id)
+      if (!projectIds.length) return
+      await tx.delete(projectMembers).where(and(eq(projectMembers.userId, userId), inArray(projectMembers.projectId, projectIds)))
+      await tx.update(tasks).set({ assigneeId: null }).where(and(eq(tasks.assigneeId, userId), inArray(tasks.projectId, projectIds)))
+      await tx.update(backlogItems).set({ assigneeId: null }).where(and(eq(backlogItems.assigneeId, userId), inArray(backlogItems.projectId, projectIds)))
     }),
 }
 
 // Keeps the users row (comments/activity still reference it) but strips personal data.
-export async function anonymizeUser(userId: number, workspaceId: number) {
-  await memberRepo.remove(workspaceId, userId)
+export async function anonymizeUser(userId: number) {
+  for (const w of await workspaceRepo.forUser(userId)) await memberRepo.remove(w.id, userId)
+  await db.delete(notifications).where(eq(notifications.userId, userId))
   await db.update(users).set({ clerkUserId: `deleted-${userId}`, email: `deleted-${userId}@deleted.invalid`, name: 'Deleted user', avatarUrl: null }).where(eq(users.id, userId))
 }
 
 export const profileRepo = {
   setName: (userId: number, name: string) => db.update(users).set({ name }).where(eq(users.id, userId)),
+  setEmailNotifications: (userId: number, on: boolean) => db.update(users).set({ emailNotifications: on }).where(eq(users.id, userId)),
   setAvatar: (userId: number, avatarUrl: string) => db.update(users).set({ avatarUrl }).where(eq(users.id, userId)),
 }
 
@@ -401,4 +447,26 @@ export const docRepo = {
     return (await docRepo.get(id))!
   },
   remove: (id: number) => db.delete(documents).where(eq(documents.id, id)),
+}
+
+export type NewNotification = { workspaceId: number; userId: number; actorId: number; type: 'task_assigned' | 'mention' | 'status_changed' | 'backlog_moved' | 'project_removed'; title: string; body: string; taskId?: number }
+
+export const notificationRepo = {
+  add: (rows: NewNotification[]) => (rows.length ? db.insert(notifications).values(rows) : Promise.resolve()),
+  // Newest 100 of the recipient's own notifications.
+  list: (userId: number, workspaceId: number) =>
+    db
+      .select({ id: notifications.id, type: notifications.type, title: notifications.title, body: notifications.body, taskId: notifications.taskId, readAt: notifications.readAt, createdAt: notifications.createdAt, actorName: users.name, actorEmail: users.email })
+      .from(notifications)
+      .leftJoin(users, eq(users.id, notifications.actorId))
+      .where(and(eq(notifications.userId, userId), eq(notifications.workspaceId, workspaceId)))
+      .orderBy(desc(notifications.id))
+      .limit(100),
+  async unreadCount(userId: number, workspaceId: number) {
+    const [row] = await db.select({ n: sql<number>`count(*)` }).from(notifications).where(and(eq(notifications.userId, userId), eq(notifications.workspaceId, workspaceId), isNull(notifications.readAt)))
+    return Number(row!.n)
+  },
+  markRead: (id: number, userId: number) => db.update(notifications).set({ readAt: new Date() }).where(and(eq(notifications.id, id), eq(notifications.userId, userId), isNull(notifications.readAt))),
+  markAllRead: (userId: number, workspaceId: number) => db.update(notifications).set({ readAt: new Date() }).where(and(eq(notifications.userId, userId), eq(notifications.workspaceId, workspaceId), isNull(notifications.readAt))),
+  clear: (userId: number, workspaceId: number) => db.delete(notifications).where(and(eq(notifications.userId, userId), eq(notifications.workspaceId, workspaceId))),
 }

@@ -20,7 +20,9 @@ export const publicInvites = new Hono()
 publicInvites.get('/invitations/:code', async (c) => {
   const inv = await inviteRepo.byCode(c.req.param('code'))
   if (!inv || inv.status !== 'pending' || inv.expiresAt < new Date()) return c.json({ error: 'Invitation is invalid or expired' }, 404)
-  return c.json({ email: inv.email, workspaceName: inv.workspaceName })
+  // An existing account must sign in and accept; a new one creates its account on the accept form.
+  const existingAccount = (await clerk.users.getUserList({ emailAddress: [inv.email] })).totalCount > 0
+  return c.json({ email: inv.email, workspaceName: inv.workspaceName, existingAccount })
 })
 
 publicInvites.post(
@@ -51,6 +53,26 @@ const requireAdmin = createMiddleware<WorkspaceEnv>(async (c, next) => {
   if (c.get('workspace').role !== 'admin') return c.json({ error: 'Admins only' }, 403)
   await next()
 })
+
+// Workspace settings (admins only). The icon is a link to an image, nothing is uploaded; https only so nothing mixed or scripted is embedded.
+const iconUrl = z.string().trim().max(512).refine((u) => { try { return new URL(u).protocol === 'https:' } catch { return false } }, 'Icon must be an https:// image link')
+team.patch(
+  '/workspaces/current',
+  requireAdmin,
+  zValidator('json', z.object({
+    name: z.string().trim().min(1).max(255),
+    description: z.string().trim().max(1000),
+    size: z.enum(['1-10', '10-100', '100+']),
+    type: z.enum(['crm', 'productivity', 'finance', 'ai_automation']),
+    iconUrl: iconUrl.or(z.literal('')), // empty = back to the default icon
+  }).partial()),
+  async (c) => {
+    const ws = c.get('workspace')
+    const { iconUrl: icon, description, ...rest } = c.req.valid('json')
+    await workspaceRepo.update(ws.id, { ...rest, ...(description !== undefined && { description: description || null }), ...(icon !== undefined && { iconUrl: icon || null }) })
+    return c.json(await workspaceRepo.membership(c.get('user').id, ws.id))
+  },
+)
 
 team.get('/workspaces/invitations', requireAdmin, async (c) => c.json(await inviteRepo.pending(c.get('workspace').id)))
 
@@ -93,8 +115,14 @@ team.delete('/workspaces/members/:userId', requireAdmin, async (c) => {
 
 // --- profile
 team.get('/me', (c) => {
-  const { id, name, email, avatarUrl } = c.get('user')
-  return c.json({ id, name, email, avatarUrl, role: c.get('workspace').role })
+  const { id, name, email, avatarUrl, emailNotifications } = c.get('user')
+  return c.json({ id, name, email, avatarUrl, emailNotifications, role: c.get('workspace').role })
+})
+
+team.patch('/me/notifications', zValidator('json', z.object({ emailNotifications: z.boolean() })), async (c) => {
+  const { emailNotifications } = c.req.valid('json')
+  await profileRepo.setEmailNotifications(c.get('user').id, emailNotifications)
+  return c.json({ emailNotifications })
 })
 
 team.patch('/me/profile', zValidator('json', z.object({ name: z.string().trim().min(1).max(255) })), async (c) => {
@@ -117,13 +145,14 @@ team.post('/me/avatar', async (c) => {
 
 team.delete('/me', async (c) => {
   const user = c.get('user')
-  const ws = c.get('workspace')
-  // No admin transfer yet, so an admin with teammates would orphan the workspace.
-  if (ws.role === 'admin' && (await workspaceRepo.members(ws.id)).length > 1) {
-    return c.json({ error: 'Remove the other members before deleting the workspace admin account' }, 409)
+  // No admin transfer yet, so an admin with teammates in any of their workspaces would orphan it.
+  for (const w of await workspaceRepo.forUser(user.id)) {
+    if (w.role === 'admin' && (await workspaceRepo.members(w.id)).length > 1) {
+      return c.json({ error: `Remove the other members of "${w.name}" before deleting your account` }, 409)
+    }
   }
   await clerk.users.deleteUser(user.clerkUserId)
-  await anonymizeUser(user.id, ws.id)
+  await anonymizeUser(user.id)
   return c.body(null, 204)
 })
 

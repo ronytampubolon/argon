@@ -16,9 +16,9 @@ test('workspace → project → task → status change → week stats', async ()
     const task = await taskRepo.create({ projectId: pid, title: 'x', assigneeId: user.id, createdBy: user.id }, ['a', 'a', 'b'], wsId)
     expect(task.labels.sort()).toEqual(['a', 'b'])
     await taskRepo.setStatus(task.id, pid, user.id, 'todo', 'done')
-    const today = (await weekStats(user.id))[new Date().getDay()]!
+    const today = (await weekStats(user.id, wsId))[new Date().getDay()]!
     expect(today.counts).toEqual({ done: 1 })
-    expect((await taskRepo.mine(user.id)).length).toBe(1)
+    expect((await taskRepo.mine(user.id, wsId)).length).toBe(1)
 
     // backlog → task keeps labels + subtasks, defaults to todo, removes the item
     const item = await backlogRepo.create({ projectId: pid, title: 'idea', createdBy: user.id }, ['x'], wsId)

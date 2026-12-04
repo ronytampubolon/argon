@@ -1,8 +1,9 @@
-import { IconPalette, IconUserCircle } from "@tabler/icons-react";
+import { IconBuilding, IconPalette, IconUserCircle } from "@tabler/icons-react";
 import Link from "next/link";
 
 const tabs = [
   ["/settings/profile", "Profile", IconUserCircle],
+  ["/settings/workspace", "Workspace", IconBuilding],
   ["/settings/preferences", "Preferences", IconPalette],
 ] as const;
 

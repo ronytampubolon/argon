@@ -15,6 +15,8 @@ Argon is a project management tool for small teams. A workspace holds projects; 
 - **Auth:** sign up with email and a one-time code (Clerk), then create a workspace (name, description, size, type).
 - **Landing page** at `/` for signed-out visitors, with SEO metadata, structured data, `robots.txt`, `sitemap.xml` and `llms.txt`.
 
+![App Screenshot](image/Dashboard.png)
+
 ## Structure
 
 | Folder | What it is |
@@ -84,4 +86,4 @@ Other scripts: `bun run build`, `bun run start`, `bun run lint`.
 - Drag and drop works with a mouse only. Cards also have arrow buttons to change status from the keyboard or on touch screens.
 - Documents created in the older rich-text editor keep their plain text only, and lose formatting the first time they are saved.
 
-![App Screenshot](image/Dashboard.png)
+![App Screenshot](image/Dashboard-02.png)

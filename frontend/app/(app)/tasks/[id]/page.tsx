@@ -32,7 +32,7 @@ export default async function Page({ params }: PageProps<"/tasks/[id]">) {
             <TabsTrigger value="activity">Activity</TabsTrigger>
           </TabsList>
           <TabsContent value="subtasks" className="pt-4"><Subtasks parent="tasks" id={task.id} items={subtasks} /></TabsContent>
-          <TabsContent value="comments" className="pt-4"><Comments taskId={task.id} items={comments} /></TabsContent>
+          <TabsContent value="comments" className="pt-4"><Comments taskId={task.id} items={comments} members={members} /></TabsContent>
           <TabsContent value="activity" className="flex flex-col gap-2 pt-4 text-sm">
             {history.length === 0 && <p className="text-muted-foreground">No activity yet.</p>}
             {history.map((a) => (

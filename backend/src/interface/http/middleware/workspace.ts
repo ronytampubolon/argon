@@ -15,7 +15,9 @@ export const requireUser = createMiddleware<UserEnv>(async (c, next) => {
 })
 
 export const requireWorkspace = createMiddleware<WorkspaceEnv>(async (c, next) => {
-  const workspace = await workspaceRepo.membership(c.get('user').id)
+  // The web app names the workspace it is showing; anything the user doesn't belong to falls back to their oldest one.
+  const wanted = Number(c.req.header('x-workspace-id'))
+  const workspace = await workspaceRepo.membership(c.get('user').id, Number.isInteger(wanted) && wanted > 0 ? wanted : undefined)
   if (!workspace) return c.json({ error: 'No workspace' }, 403)
   c.set('workspace', workspace)
   await next()

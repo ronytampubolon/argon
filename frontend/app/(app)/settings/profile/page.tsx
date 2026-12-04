@@ -1,7 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { deleteAccount, updateName, uploadAvatar } from "@/lib/actions";
+import { Switch } from "@/components/ui/switch";
+import { deleteAccount, updateEmailNotifications, updateName, uploadAvatar } from "@/lib/actions";
 import { api, type Me } from "@/lib/api";
 
 export default async function Page() {
@@ -30,6 +31,20 @@ export default async function Page() {
             <CardDescription>{me.email}</CardDescription>
           </CardHeader>
           <CardContent><Input name="name" defaultValue={me.name ?? ""} aria-label="Name" required maxLength={255} /></CardContent>
+          <CardFooter className="justify-end"><Button type="submit">Save</Button></CardFooter>
+        </Card>
+      </form>
+
+      <form action={updateEmailNotifications}>
+        <Card>
+          <CardHeader>
+            <CardTitle>Email notifications</CardTitle>
+            <CardDescription>Get an email when a task is assigned to you or someone mentions you in a comment. Status changes and backlog moves only appear in your inbox.</CardDescription>
+          </CardHeader>
+          <CardContent className="flex items-center gap-3 text-sm">
+            <Switch id="emailNotifications" name="emailNotifications" defaultChecked={me.emailNotifications} />
+            <label htmlFor="emailNotifications">Send me email notifications</label>
+          </CardContent>
           <CardFooter className="justify-end"><Button type="submit">Save</Button></CardFooter>
         </Card>
       </form>

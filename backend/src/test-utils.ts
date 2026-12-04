@@ -7,6 +7,7 @@ export async function cleanupWorkspace(wsId: number) {
   const t = sql`(select id from tasks where project_id in ${p})`
   const b = sql`(select id from backlog_items where project_id in ${p})`
   for (const q of [
+    sql`delete from notifications where workspace_id = ${wsId}`,
     sql`delete from subtasks where task_id in ${t} or backlog_item_id in ${b}`,
     sql`delete from comments where task_id in ${t}`,
     sql`delete from task_labels where task_id in ${t}`,
@@ -17,6 +18,7 @@ export async function cleanupWorkspace(wsId: number) {
     sql`delete from documents where project_id in ${p}`,
     sql`delete from project_members where project_id in ${p}`,
     sql`delete from projects where workspace_id = ${wsId}`,
+    sql`delete from folders where workspace_id = ${wsId}`,
     sql`delete from labels where workspace_id = ${wsId}`,
     sql`delete from invitation_projects where invitation_id in (select id from invitations where workspace_id = ${wsId})`,
     sql`delete from invitations where workspace_id = ${wsId}`,

@@ -1,0 +1,2 @@
+ALTER TABLE `notifications` MODIFY COLUMN `type` enum('workspace_created','task_assigned','mention','status_changed','backlog_moved') NOT NULL;--> statement-breakpoint
+ALTER TABLE `users` ADD `email_notifications` boolean DEFAULT true NOT NULL;

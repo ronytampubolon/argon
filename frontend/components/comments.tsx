@@ -1,10 +1,9 @@
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { CommentBox } from "@/components/comment-box";
 import { addComment } from "@/lib/actions";
 import { ago } from "@/lib/format";
-import type { Comment } from "@/lib/api";
+import type { Comment, Member } from "@/lib/api";
 
-export function Comments({ taskId, items }: { taskId: number; items: Comment[] }) {
+export function Comments({ taskId, items, members }: { taskId: number; items: Comment[]; members: Member[] }) {
   return (
     <div className="flex flex-col gap-4">
       {items.map((c) => (
@@ -13,10 +12,7 @@ export function Comments({ taskId, items }: { taskId: number; items: Comment[] }
           <p className="whitespace-pre-wrap">{c.body}</p>
         </div>
       ))}
-      <form action={addComment.bind(null, taskId)} className="flex flex-col gap-2">
-        <Textarea name="body" placeholder="Leave a comment…" required maxLength={5000} className="rounded-xl" />
-        <Button type="submit" className="self-end">Comment</Button>
-      </form>
+      <CommentBox action={addComment.bind(null, taskId)} members={members} />
     </div>
   );
 }

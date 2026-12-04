@@ -1,0 +1,1 @@
+ALTER TABLE `workspace_members` DROP INDEX `workspace_members_user_id_unique`;

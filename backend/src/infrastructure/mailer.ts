@@ -14,3 +14,13 @@ export async function sendInvitation(to: string, workspaceName: string, link: st
   const { error } = await resend.emails.send({ from: env.MAIL_FROM, to, subject: `Invitation to join ${workspaceName} on Argon`, text })
   if (error) throw new Error(`Resend: ${error.message}`)
 }
+
+// Notification emails: plain text, sent only for assigned/mention and only if the recipient left the profile setting on.
+export async function sendNotification(to: string, subject: string, text: string) {
+  if (!resend || !env.MAIL_FROM) {
+    console.warn(`[mail disabled] notification for ${to}: ${subject}`)
+    return
+  }
+  const { error } = await resend.emails.send({ from: env.MAIL_FROM, to, subject, text })
+  if (error) throw new Error(`Resend: ${error.message}`)
+}

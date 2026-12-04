@@ -1,0 +1,1 @@
+ALTER TABLE `notifications` MODIFY COLUMN `type` enum('workspace_created','task_assigned','mention','status_changed','backlog_moved','member_joined','project_removed') NOT NULL;

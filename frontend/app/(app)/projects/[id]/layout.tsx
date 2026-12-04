@@ -5,6 +5,7 @@ const tabs = [
   { path: "", label: "Tasks" },
   { path: "/backlog", label: "Backlog" },
   { path: "/docs", label: "Docs" },
+  { path: "/members", label: "Members" },
   { path: "/activity", label: "Activity" },
   { path: "/settings", label: "Settings" }
 ];
