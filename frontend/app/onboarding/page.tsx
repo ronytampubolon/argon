@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { createWorkspace } from "@/lib/actions";
 import { api, WORKSPACE_SIZES, WORKSPACE_TYPES, type WorkspaceSummary } from "@/lib/api";
 
+
+export const metadata: Metadata = { title: "Create a workspace", robots: { index: false, follow: false } };
 
 // A user who already has a workspace may add another, so they get a way back.
 async function Cancel() {

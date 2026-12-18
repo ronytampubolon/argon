@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { cache, Suspense } from "react";
 import { ToastFromUrl } from "@/components/toast-from-url";
 import { AppBreadcrumb } from "@/components/app-breadcrumb";
@@ -7,6 +8,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { api, type Folder, type Me, type Project, type WorkspaceSummary } from "@/lib/api";
 import { getWorkspace } from "@/lib/session";
+
+// Signed-in pages are private; keep them out of search results.
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 // The sidebar and the breadcrumb both need this; cache() makes it one set of requests per render.
 const shellData = cache(() =>
