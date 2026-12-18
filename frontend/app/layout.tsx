@@ -47,7 +47,7 @@ export const metadata: Metadata = {
   title: { default: SITE_TITLE, template: `%s | ${SITE_NAME}` },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
-  icons: { icon: "/argon_og.png", apple: "/argon_og.png" },
+  icons: { icon: "/icon.png", apple: "/icon.png" },
   openGraph: { type: "website", siteName: SITE_NAME, title: SITE_TITLE, description: SITE_DESCRIPTION, images: ["/argon_og.png"] },
   twitter: { card: "summary", title: SITE_TITLE, description: SITE_DESCRIPTION, images: ["/argon_og.png"] },
 };
