@@ -2,7 +2,8 @@
 # Argon 
 Argon is a project management tool for small teams. A workspace holds projects; each project has a task board, a backlog, docs and an activity log.
 
-![App Screenshot](image/Welcome.png)
+[![Watch the demo](assets/thumbnail.jpg)](assets/demo_video.mp4)
+
 
 ## Features
 
@@ -15,7 +16,6 @@ Argon is a project management tool for small teams. A workspace holds projects; 
 - **Auth:** sign up with email and a one-time code (Clerk), then create a workspace (name, description, size, type).
 - **Landing page** at `/` for signed-out visitors, with SEO metadata, structured data, `robots.txt`, `sitemap.xml` and `llms.txt`.
 
-![App Screenshot](image/Dashboard.png)
 
 ## Structure
 
@@ -86,7 +86,7 @@ Other scripts: `bun run build`, `bun run start`, `bun run lint`.
 - Drag and drop works with a mouse only. Cards also have arrow buttons to change status from the keyboard or on touch screens.
 - Documents created in the older rich-text editor keep their plain text only, and lose formatting the first time they are saved.
 
-![App Screenshot](image/Dashboard-02.png)
+![App Screenshot](assets/dashboard.png)
 
 ## MCP access
 
@@ -97,7 +97,7 @@ AI tools that speak MCP (Claude Code, Cursor, VS Code) can work with tasks throu
 3. Connect your client:
 
 ```sh
-claude mcp add --transport http argon http://localhost:3001/api/mcp --header "Authorization: Bearer <token>"
+claude mcp add --transport http argon http://getargon.cloud/api/mcp --header "Authorization: Bearer <token>"
 ```
 
 Use your backend's URL. Outside your own machine, serve it over HTTPS only, or the token travels in clear text.
