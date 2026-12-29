@@ -23,7 +23,7 @@ export function AppBreadcrumb({ workspace, projects }: { workspace: string; proj
     <Breadcrumb>
       <BreadcrumbList>
         <BreadcrumbItem>
-          {crumbs.length ? <BreadcrumbLink asChild><Link href="/">{workspace}</Link></BreadcrumbLink> : <BreadcrumbPage>{workspace}</BreadcrumbPage>}
+          {crumbs.length ? <BreadcrumbLink asChild><Link href="/dashboard">{workspace}</Link></BreadcrumbLink> : <BreadcrumbPage>{workspace}</BreadcrumbPage>}
         </BreadcrumbItem>
         {crumbs.map((c, i) => (
           <Fragment key={i}>

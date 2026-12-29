@@ -67,10 +67,10 @@ export function AppSidebar({
   const [brokenIcon, setBrokenIcon] = useState<string | null>(null); // a link that fails to load falls back to the default icon
   const { resolvedTheme, setTheme } = useTheme();
   const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
-  const active = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
+  const active = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   const main: Item[] = [
-    { title: "Home", href: "/", icon: IconSmartHome },
+    { title: "Home", href: "/dashboard", icon: IconSmartHome },
     { title: "Inbox", href: "/inbox", icon: IconInbox, badge: unread },
     { title: "My Task", href: "/my-tasks", icon: IconProgressCheck },
     { title: "Members", href: "/members", icon: IconUsers },

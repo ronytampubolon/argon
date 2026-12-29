@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Create a workspace", robots: { index
 // A user who already has a workspace may add another, so they get a way back.
 async function Cancel() {
   const existing = await api<WorkspaceSummary[]>("/workspaces");
-  return existing.length > 0 ? <Button asChild variant="ghost" className="w-full"><Link href="/">Cancel</Link></Button> : null;
+  return existing.length > 0 ? <Button asChild variant="ghost" className="w-full"><Link href="/dashboard">Cancel</Link></Button> : null;
 }
 
 export default function Page() {

@@ -28,7 +28,7 @@ async function setActiveWorkspace(id: number) {
 export async function switchWorkspace(id: number) {
   await setActiveWorkspace(id);
   revalidatePath("/", "layout");
-  redirect("/");
+  redirect("/dashboard");
 }
 
 export async function createWorkspace(f: FormData) {
@@ -36,7 +36,7 @@ export async function createWorkspace(f: FormData) {
   const w = await api<{ id: number }>("/workspaces", { method: "POST", body: JSON.stringify({ name: str(f, "name"), description: str(f, "description"), size: str(f, "size"), type: str(f, "type") }) });
   await setActiveWorkspace(w.id);
   revalidatePath("/", "layout");
-  redirect("/");
+  redirect("/dashboard");
 }
 
 export async function updateWorkspace(f: FormData) {
@@ -51,7 +51,7 @@ export async function joinWorkspace(code: string) {
   const w = await orBack(`/invitation/accept/${code}`, () => api<{ id: number; name: string }>(`/invitations/${code}/join`, { method: "POST" }));
   await setActiveWorkspace(w.id);
   revalidatePath("/", "layout");
-  redirect(withToast("/", `Joined ${w.name}`));
+  redirect(withToast("/dashboard", `Joined ${w.name}`));
 }
 
 // Folder pickers send "none" for "no folder".

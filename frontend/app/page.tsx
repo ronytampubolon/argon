@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { absolute: SITE_TITLE },
   description: SITE_DESCRIPTION,
-  alternates: { canonical: "/" }, // this page is served at "/" for signed-out visitors
+  alternates: { canonical: "/" },
   keywords: ["project management", "task tracking", "kanban board", "backlog", "team docs", "small teams"],
   openGraph: { type: "website", url: SITE_URL, siteName: SITE_NAME, title: SITE_TITLE, description: SITE_DESCRIPTION, images: ["/argon_og.png"] },
   twitter: { card: "summary", title: SITE_TITLE, description: SITE_DESCRIPTION, images: ["/argon_og.png"] },
