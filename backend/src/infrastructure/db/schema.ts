@@ -179,3 +179,14 @@ export const notifications = mysqlTable('notifications', {
   readAt: timestamp('read_at'),
   createdAt: createdAt(),
 }, (t) => [index('notifications_user_idx').on(t.userId, t.createdAt)])
+
+// Personal tokens for MCP clients. A token acts as its user inside one workspace; only its SHA-256 is stored.
+export const apiTokens = mysqlTable('api_tokens', {
+  id: id(),
+  userId: fk('user_id').notNull(),
+  workspaceId: fk('workspace_id').notNull(),
+  name: varchar('name', { length: 64 }).notNull(),
+  tokenHash: varchar('token_hash', { length: 64 }).notNull().unique(),
+  expiresAt: timestamp('expires_at').notNull(),
+  createdAt: createdAt(),
+})

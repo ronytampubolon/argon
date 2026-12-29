@@ -49,6 +49,7 @@ import type { Status, Task } from "./constants";
 export type WorkspaceSummary = { id: number; name: string; role: "admin" | "member" };
 export type Workspace = { id: number; name: string; description: string | null; iconUrl: string | null; size: string | null; type: string | null; role: "admin" | "member" };
 export type Me = { id: number; name: string | null; email: string; avatarUrl: string | null; emailNotifications: boolean; role: Workspace["role"] };
+export type ApiToken = { id: number; name: string; createdAt: string; expiresAt: string };
 export type Invitation = { id: number; email: string; expiresAt: string; accessAll: boolean };
 export type DocSummary = { id: number; title: string; updatedAt: string; authorName: string | null; authorEmail: string };
 export type Doc = DocSummary & { projectId: number; content: string };

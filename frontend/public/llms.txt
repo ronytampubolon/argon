@@ -12,6 +12,7 @@
 - Each project keeps an activity log: project created, status changed, comment added.
 - Admins invite people by email and choose whether they see all projects or only selected ones.
 - Sign-in uses email with a one-time code confirmation.
+- An MCP connector lets AI tools that send an access token (such as Claude Code, Cursor and VS Code) read, create, update and comment on tasks as the user. It has no delete tools. Tokens expire after 90 days and can be revoked.
 
 ## Pages
 
@@ -21,4 +22,4 @@
 
 ## Not included
 
-Argon does not publish pricing, integrations or a mobile app on its public pages. Do not state any as fact.
+Argon does not publish pricing, integrations other than the MCP connector, or a mobile app on its public pages. Do not state any as fact.

@@ -34,6 +34,12 @@ const STEPS = [
   { title: "Invite your team", text: "Send invitations by email and choose which projects each person can open." },
 ];
 
+const AI_USES = [
+  { title: "Turn a conversation into tasks", text: "Ask your assistant to file the bug you just found or break a plan into tasks, with a description, priority and labels, in the right project." },
+  { title: "Work from the task itself", text: "It reads the description, sub-tasks and comments before it starts, so you do not have to paste the context in." },
+  { title: "Keep the board up to date", text: "When the work moves, it changes the status and leaves a comment about what it did, where your team already looks." },
+];
+
 const FAQ = [
   { q: "What is Argon?", a: "Argon is a web-based project management tool for small teams. It combines a task board, a backlog, project docs and an activity log in one workspace." },
   { q: "Who is Argon for?", a: "Teams that want to see the status of their work without the weight of a large enterprise tool. A workspace holds many projects, and each project holds its own tasks, backlog and docs." },
@@ -41,7 +47,8 @@ const FAQ = [
   { q: "What is the backlog for?", a: "The backlog holds planned and archived items for a project. Items carry the same details as tasks, and you can move one onto the board when you are ready to work on it." },
   { q: "Can I control who sees which project?", a: "Yes. When you invite someone you choose between access to all projects or access to selected projects only. Workspace admins can change a member's access and role later." },
   { q: "How do I sign up?", a: "Create an account with your email address and confirm it with a one-time code. Then create a workspace and your first project." },
-  { q: "Does Argon have a mobile app or integrations?", a: "Not today. Argon runs in the browser and the layout adapts to tablets and phones. It does not ship integrations with other tools yet." },
+  { q: "Can my AI assistant work with Argon?", a: "Yes. Argon has an MCP connector for tools that send an access token, such as Claude Code, Cursor and VS Code. The assistant can read, create, update and comment on tasks as you. It cannot delete anything through the connector." },
+  { q: "Does Argon have a mobile app or other integrations?", a: "There is no mobile app today. Argon runs in the browser and the layout adapts to tablets and phones. The MCP connector is the only integration so far." },
 ];
 
 const jsonLd = {
@@ -61,14 +68,6 @@ const jsonLd = {
     { "@type": "FAQPage", mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
   ],
 };
-
-const COLUMNS = [
-  { name: "To do", cards: ["Draft launch checklist", "Review pricing page"] },
-  { name: "In progress", cards: ["Build invite flow"] },
-  { name: "In review", cards: ["Onboarding copy"] },
-  { name: "Done", cards: ["Set up workspace", "Write kickoff doc"] },
-];
-
 
 // The clock is read inside a cached scope so the page can still be prerendered; it refreshes within a day.
 async function Year() {
@@ -90,6 +89,7 @@ export default function Page() {
         </Link>
         <nav aria-label="Main" className="flex items-center gap-1 sm:gap-2">
           <a href="#features" className="hidden px-3 text-sm text-muted-foreground hover:text-foreground sm:inline">Features</a>
+          <a href="#mcp" className="hidden px-3 text-sm text-muted-foreground hover:text-foreground sm:inline">AI agents</a>
           <a href="#faq" className="hidden px-3 text-sm text-muted-foreground hover:text-foreground sm:inline">FAQ</a>
           <span className="hidden sm:inline-flex"><GitHubStarButton owner="ronytampubolon" repo="argon-project-management"/></span>
           <ThemeToggle />
@@ -99,7 +99,7 @@ export default function Page() {
       </header>
 
       <main className="flex flex-1 flex-col">
-        {/* the animated backdrop sits behind the hero and the board preview */}
+        {/* the backdrop sits behind the hero and the demo video */}
         <div className="relative isolate overflow-hidden">
           <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
             {/* faint grid that fades out toward the edges and the bottom */}
@@ -119,19 +119,20 @@ export default function Page() {
           </Stagger>
         </section>
 
-        {/* decorative preview; the same information is in the text around it */}
-        <section aria-hidden className="mx-auto w-full max-w-5xl px-6 pb-20">
+        {/* no autoplay: the video has sound, moves for longer than 5s, and visitors may prefer reduced motion */}
+        <section id="demo" className="mx-auto w-full max-w-5xl px-6 pb-20">
           <Reveal>
-          <div className="grid grid-cols-2 gap-3 rounded-2xl border bg-muted/40 p-3 md:grid-cols-4">
-          <Stagger holdDelay={140}>
-            {COLUMNS.map((c) => (
-              <div key={c.name} className="flex flex-col gap-2 rounded-xl bg-muted/60 p-2">
-                <div className="flex items-center justify-between px-1 text-sm font-medium">{c.name}<span className="font-normal text-muted-foreground">{c.cards.length}</span></div>
-                {c.cards.map((t) => <div key={t} className="rounded-lg bg-card p-3 text-left text-sm shadow-xs ring-1 ring-foreground/10">{t}</div>)}
-              </div>
-            ))}
-          </Stagger>
-          </div>
+            <video
+              src="/demo_video.mp4"
+              poster="/demo_poster.jpg"
+              width={1920}
+              height={1080}
+              controls
+              playsInline
+              preload="none"
+              aria-label="10 second Argon demo: a card moves across the task board, then an AI assistant adds a task and sends it for review."
+              className="aspect-video h-auto w-full rounded-2xl border bg-black shadow-lg"
+            />
           </Reveal>
         </section>
         </div>
@@ -171,6 +172,30 @@ export default function Page() {
               ))}
             </Stagger>
           </ol>
+        </section>
+
+        <section id="mcp" className="border-t py-20">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6">
+            <Reveal className="flex max-w-2xl flex-col gap-3">
+              <h2 className="font-heading text-3xl font-semibold tracking-tight">Let your AI assistant contribute to the project</h2>
+              <p className="text-muted-foreground">Connect Claude Code, Cursor, VS Code or another MCP client that sends an access token. Your assistant then works on the same board as your team.</p>
+            </Reveal>
+            <ul className="grid gap-6 md:grid-cols-3">
+              <Stagger holdDelay={140}>
+                {AI_USES.map((u) => (
+                  <li key={u.title} className="flex flex-col gap-2">
+                    <h3 className="text-lg font-medium">{u.title}</h3>
+                    <p className="text-muted-foreground">{u.text}</p>
+                  </li>
+                ))}
+              </Stagger>
+            </ul>
+            <Reveal>
+              <p className="rounded-2xl border bg-muted/30 p-5 text-sm text-muted-foreground">
+                <span className="font-medium text-foreground">You stay in control.</span> Create a token under Settings → Tokens and add it to your client. The assistant sees only what you can open, its changes are recorded under your name, and it has no way to delete through the connector. Revoke the token at any time; it expires after 90 days.
+              </p>
+            </Reveal>
+          </div>
         </section>
 
         <section id="faq" className="border-t bg-muted/30 py-20">

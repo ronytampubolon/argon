@@ -309,3 +309,16 @@ export async function removeProjectMember(projectId: number, userId: number, fro
   revalidatePath(`/projects/${projectId}/${from}`);
   redirect(withToast(`/projects/${projectId}/${from}`, "Member removed from project"));
 }
+
+// Returns the new token instead of redirecting: it must never end up in a URL.
+export async function createToken(_: string, f: FormData) {
+  const { token } = await api<{ token: string }>("/tokens", { method: "POST", body: JSON.stringify({ name: str(f, "name") }) });
+  revalidatePath("/settings/tokens");
+  return token;
+}
+
+export async function revokeToken(id: number) {
+  await api(`/tokens/${id}`, { method: "DELETE" });
+  revalidatePath("/settings/tokens");
+  redirect(withToast("/settings/tokens", "Token revoked"));
+}

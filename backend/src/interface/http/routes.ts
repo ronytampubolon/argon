@@ -10,6 +10,7 @@ import { taskPriority, taskStatus } from '../../infrastructure/db/schema'
 import { idParam, ownProject, seesAllProjects, ownTask, validAssignee } from './access'
 import { collab } from './collab'
 import { publicInvites, team } from './team'
+import { mcpRoutes, tokens } from './mcp'
 import { requireAuth, type AuthEnv } from './middleware/auth'
 import { requireUser, requireWorkspace, type UserEnv, type WorkspaceEnv } from './middleware/workspace'
 
@@ -220,16 +221,25 @@ ws.delete('/tasks/:id', async (c) => {
   return c.body(null, 204)
 })
 
-ws.get('/me/tasks', async (c) => c.json(await taskRepo.mine(c.get('user').id, c.get('workspace').id)))
+ws.get('/me/tasks', async (c) => {
+  const w = c.get('workspace')
+  const mine = await taskRepo.mine(c.get('user').id, w.id)
+  if (seesAllProjects(w)) return c.json(mine)
+  // taken off a project, a restricted member stays assignee there but must no longer see the task
+  const open = new Set((await projectRepo.listFor(w.id, c.get('user').id)).map((p) => p.id))
+  return c.json(mine.filter((t) => open.has(t.projectId)))
+})
 ws.get('/me/stats/week', async (c) => c.json(await weekStats(c.get('user').id, c.get('workspace').id)))
 
 ws.route('/', notifications)
 ws.route('/', collab)
 ws.route('/', team)
+ws.route('/', tokens)
 withUser.route('/', ws)
 base.route('/', withUser)
 
 export const api = new Hono<AuthEnv>()
 api.route('/', publicInvites) // registered before requireAuth on purpose
+api.route('/', mcpRoutes(base)) // same: MCP clients send a personal token, not a Clerk session
 api.use(requireAuth)
 api.route('/', base)

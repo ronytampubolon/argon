@@ -1,6 +1,6 @@
 import { and, desc, getTableColumns, eq, gte, inArray, isNull, lt, ne, sql } from 'drizzle-orm'
 import { db } from '../db/client'
-import { activities, backlogItems, backlogLabels, comments, documents, folders, invitationProjects, invitations, labels, projectMembers, projects, subtasks, taskLabels, tasks, users, workspaceMembers, workspaces, notifications } from '../db/schema'
+import { activities, apiTokens, backlogItems, backlogLabels, comments, documents, folders, invitationProjects, invitations, labels, projectMembers, projects, subtasks, taskLabels, tasks, users, workspaceMembers, workspaces, notifications } from '../db/schema'
 
 // shortcut: concrete drizzle repos without interfaces, extract interfaces in domain/ when a 2nd storage or mocks are needed.
 
@@ -403,6 +403,8 @@ export const memberRepo = {
   remove: (workspaceId: number, userId: number) =>
     db.transaction(async (tx) => {
       await tx.delete(workspaceMembers).where(and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, userId)))
+      // or the token would come back to life if the user is invited again
+      await tx.delete(apiTokens).where(and(eq(apiTokens.userId, userId), eq(apiTokens.workspaceId, workspaceId)))
       // only this workspace's projects: the user may still belong to others
       const projectIds = (await tx.select({ id: projects.id }).from(projects).where(eq(projects.workspaceId, workspaceId))).map((r) => r.id)
       if (!projectIds.length) return
@@ -416,6 +418,7 @@ export const memberRepo = {
 export async function anonymizeUser(userId: number) {
   for (const w of await workspaceRepo.forUser(userId)) await memberRepo.remove(w.id, userId)
   await db.delete(notifications).where(eq(notifications.userId, userId))
+  await db.delete(apiTokens).where(eq(apiTokens.userId, userId))
   await db.update(users).set({ clerkUserId: `deleted-${userId}`, email: `deleted-${userId}@deleted.invalid`, name: 'Deleted user', avatarUrl: null }).where(eq(users.id, userId))
 }
 
@@ -469,4 +472,25 @@ export const notificationRepo = {
   markRead: (id: number, userId: number) => db.update(notifications).set({ readAt: new Date() }).where(and(eq(notifications.id, id), eq(notifications.userId, userId), isNull(notifications.readAt))),
   markAllRead: (userId: number, workspaceId: number) => db.update(notifications).set({ readAt: new Date() }).where(and(eq(notifications.userId, userId), eq(notifications.workspaceId, workspaceId), isNull(notifications.readAt))),
   clear: (userId: number, workspaceId: number) => db.delete(notifications).where(and(eq(notifications.userId, userId), eq(notifications.workspaceId, workspaceId))),
+}
+
+export const tokenRepo = {
+  list: (userId: number, workspaceId: number) =>
+    db
+      .select({ id: apiTokens.id, name: apiTokens.name, createdAt: apiTokens.createdAt, expiresAt: apiTokens.expiresAt })
+      .from(apiTokens)
+      .where(and(eq(apiTokens.userId, userId), eq(apiTokens.workspaceId, workspaceId)))
+      .orderBy(desc(apiTokens.id)),
+  add: (row: typeof apiTokens.$inferInsert) => db.insert(apiTokens).values(row),
+  remove: (id: number, userId: number) => db.delete(apiTokens).where(and(eq(apiTokens.id, id), eq(apiTokens.userId, userId))),
+  // The owner of a live token: not expired, and still a member of the token's workspace.
+  async owner(tokenHash: string) {
+    const [row] = await db
+      .select({ clerkUserId: users.clerkUserId, workspaceId: apiTokens.workspaceId, expiresAt: apiTokens.expiresAt })
+      .from(apiTokens)
+      .innerJoin(users, eq(users.id, apiTokens.userId))
+      .innerJoin(workspaceMembers, and(eq(workspaceMembers.userId, apiTokens.userId), eq(workspaceMembers.workspaceId, apiTokens.workspaceId)))
+      .where(eq(apiTokens.tokenHash, tokenHash))
+    return row && row.expiresAt > new Date() ? row : undefined
+  },
 }
