@@ -15,6 +15,7 @@
   "dependencies": {
     "@clerk/backend": "^3.34.0",
     "@hono/zod-validator": "^0.9.1",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.16",
     "mysql2": "^3.26.0",

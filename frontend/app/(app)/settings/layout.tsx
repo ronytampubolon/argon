@@ -1,10 +1,11 @@
-import { IconBuilding, IconPalette, IconUserCircle } from "@tabler/icons-react";
+import { IconBuilding, IconKey, IconPalette, IconUserCircle } from "@tabler/icons-react";
 import Link from "next/link";
 
 const tabs = [
   ["/settings/profile", "Profile", IconUserCircle],
   ["/settings/workspace", "Workspace", IconBuilding],
   ["/settings/preferences", "Preferences", IconPalette],
+  ["/settings/tokens", "MCP", IconKey],
 ] as const;
 
 export default function Layout({ children }: { children: React.ReactNode }) {

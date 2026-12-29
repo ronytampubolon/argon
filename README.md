@@ -87,3 +87,17 @@ Other scripts: `bun run build`, `bun run start`, `bun run lint`.
 - Documents created in the older rich-text editor keep their plain text only, and lose formatting the first time they are saved.
 
 ![App Screenshot](image/Dashboard-02.png)
+
+## MCP access
+
+AI tools that speak MCP (Claude Code, Cursor, VS Code) can work with tasks through `POST <backend url>/api/mcp`.
+
+1. Run `bun run db:migrate` in `backend` once.
+2. In the app, open Settings → Tokens and create a token. It is shown once, acts as you in that workspace and expires after 90 days.
+3. Connect your client:
+
+```sh
+claude mcp add --transport http argon http://localhost:3001/api/mcp --header "Authorization: Bearer <token>"
+```
+
+Use your backend's URL. Outside your own machine, serve it over HTTPS only, or the token travels in clear text.

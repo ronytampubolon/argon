@@ -230,7 +230,8 @@ export function AppSidebar({
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem className="flex items-center gap-2 p-2">
-            <UserButton />
+            {/* Clerk's markup differs between server and browser; render it after hydration, holding its space */}
+            {mounted ? <UserButton /> : <span className="size-7 shrink-0 rounded-full bg-muted" />}
             <span className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
               <span className="truncate text-sm font-medium">{user.name ?? user.email}</span>
               {user.name && <span className="truncate text-xs text-muted-foreground">{user.email}</span>}
